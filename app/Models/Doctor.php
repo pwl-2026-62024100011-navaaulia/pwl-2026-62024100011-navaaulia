@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Doctor extends Model
 {
@@ -12,5 +13,15 @@ class Doctor extends Model
         'specialization',
         'phone',
         'is_active',
+        'poli_id',
     ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    public function poli(): BelongsTo
+    {
+        return $this->belongsTo(Poli::class);
+    }
 }

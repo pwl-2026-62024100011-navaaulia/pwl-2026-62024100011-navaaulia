@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -15,7 +16,9 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 
 Route::resource('pasien', PatientController::class);
 
-Route::get('/dokter', [DoctorController::class, 'index'])
-    ->name('dokter.index');
+// Modul dokter
+Route::resource('dokter', DoctorController::class)
+    ->only(['index', 'create', 'store', 'edit', 'update']);
 
-Route::resource('poli', PoliController::class)->except(['show']);
+// Modul poli, termasuk halaman detail
+Route::resource('poli', PoliController::class);

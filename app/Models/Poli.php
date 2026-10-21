@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Poli extends Model
 {
@@ -18,4 +19,10 @@ class Poli extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    // Satu poli dapat memiliki banyak dokter
+    public function doctors(): HasMany
+    {
+        return $this->hasMany(Doctor::class);
+    }
 }
