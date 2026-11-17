@@ -9,13 +9,43 @@ use Illuminate\Validation\Rule;
 
 class DoctorController extends Controller
 {
-    public function index()
+    // Menampilkan daftar dokter dengan Search, Filter Poli, Filter Status, Sorting, dan Pagination
+    public function index(Request $request)
     {
-        $doctors = Doctor::with('poli')
-            ->orderBy('name')
-            ->get();
+        $query = Doctor::with('poli');
 
-        return view('dokter.index', compact('doctors'));
+        // Fitur Search (Berdasarkan nama dokter atau kode dokter)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('doctor_code', 'like', "%{$search}%");
+            });
+        }
+
+        // Fitur Filter berdasarkan Poli (poli_id)
+        if ($request->filled('poli_id')) {
+            $query->where('poli_id', $request->poli_id);
+        }
+
+        // Fitur Filter berdasarkan Status Aktif (is_active)
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->is_active);
+        }
+
+        // Fitur Sorting dengan Whitelist Keamanan
+        $allowedSorts = ['name', 'doctor_code', 'created_at'];
+        $sort = in_array($request->sort, $allowedSorts) ? $request->sort : 'name';
+        $direction = $request->direction === 'desc' ? 'desc' : 'asc';
+
+        // Pagination & Mempertahankan Parameter URL (withQueryString)
+        $doctors = $query->orderBy($sort, $direction)
+                         ->paginate(10)
+                         ->withQueryString();
+
+        $polis = Poli::where('is_active', true)->orderBy('name')->get();
+
+        return view('dokter.index', compact('doctors', 'polis'));
     }
 
     public function create()
@@ -80,5 +110,14 @@ class DoctorController extends Controller
         return redirect()
             ->route('dokter.index')
             ->with('success', 'Data dokter berhasil diperbarui.');
+    }
+
+    public function destroy(Doctor $dokter)
+    {
+        $dokter->delete();
+
+        return redirect()
+            ->route('dokter.index')
+            ->with('success', 'Data dokter berhasil dihapus.');
     }
 }

@@ -8,10 +8,38 @@ use Illuminate\Validation\Rule;
 
 class PatientController extends Controller
 {
-    // Menampilkan daftar pasien
-    public function index()
+    // Menampilkan daftar pasien dengan Search, Filter, Sorting, dan Pagination
+    public function index(Request $request)
     {
-        $patients = Patient::all();
+        // 1. Inisialisasi query bertahap menggunakan Eloquent query builder
+        $query = Patient::query();
+
+        // 2. Fitur Search (Berdasarkan nama atau nomor rekam medis)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('medical_record_number', 'like', "%{$search}%");
+            });
+        }
+
+        // 3. Fitur Filter (Berdasarkan gender/jenis kelamin)
+        if ($request->filled('gender')) {
+            $query->where('gender', $request->gender);
+        }
+
+        // 4. Fitur Sorting dengan Whitelist Keamanan
+        $allowedSorts = ['name', 'medical_record_number', 'created_at'];
+        $sort = in_array($request->sort, $allowedSorts) 
+            ? $request->sort 
+            : 'created_at';
+            
+        $direction = $request->direction === 'asc' ? 'asc' : 'desc';
+
+        // 5. Pagination & Mempertahankan Parameter URL (withQueryString)
+        $patients = $query->orderBy($sort, $direction)
+                          ->paginate(10)
+                          ->withQueryString();
 
         return view('pasien.index', compact('patients'));
     }

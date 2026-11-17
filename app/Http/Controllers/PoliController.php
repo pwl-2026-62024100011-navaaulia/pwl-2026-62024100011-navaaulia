@@ -8,27 +8,43 @@ use Illuminate\Validation\Rule;
 
 class PoliController extends Controller
 {
-    /**
-     * Menampilkan daftar semua Poli.
-     */
-    public function index()
+    // Menampilkan daftar poli dengan Search, Filter Status, Sorting, dan Pagination
+    public function index(Request $request)
     {
-        $polis = Poli::all();
+        $query = Poli::query();
+
+        // 1. Fitur Search (Berdasarkan nama poli atau kode poli)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        // 2. Fitur Filter berdasarkan Status Aktif (is_active)
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->is_active);
+        }
+
+        // 3. Fitur Sorting dengan Whitelist Keamanan
+        $allowedSorts = ['name', 'code', 'created_at'];
+        $sort = in_array($request->sort, $allowedSorts) ? $request->sort : 'name';
+        $direction = $request->direction === 'desc' ? 'desc' : 'asc';
+
+        // 4. Pagination (10 data per halaman) & Mempertahankan Parameter URL (withQueryString)
+        $polis = $query->orderBy($sort, $direction)
+                       ->paginate(10)
+                       ->withQueryString();
 
         return view('poli.index', compact('polis'));
     }
 
-    /**
-     * Menampilkan form tambah Poli.
-     */
     public function create()
     {
         return view('poli.create');
     }
 
-    /**
-     * Menyimpan data Poli baru.
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -42,36 +58,19 @@ class PoliController extends Controller
 
         Poli::create($validated);
 
-        return redirect()
-            ->route('poli.index')
-            ->with('success', 'Data Poli berhasil ditambahkan.');
+        return redirect()->route('poli.index')->with('success', 'Data poli berhasil ditambahkan.');
     }
 
-    /**
-     * Menampilkan detail Poli beserta dokter-dokternya.
-     */
     public function show(Poli $poli)
     {
-        $poli->load([
-            'doctors' => function ($query) {
-                $query->orderBy('name');
-            },
-        ]);
-
         return view('poli.show', compact('poli'));
     }
 
-    /**
-     * Menampilkan form edit Poli.
-     */
     public function edit(Poli $poli)
     {
         return view('poli.edit', compact('poli'));
     }
 
-    /**
-     * Memperbarui data Poli.
-     */
     public function update(Request $request, Poli $poli)
     {
         $validated = $request->validate([
@@ -90,20 +89,13 @@ class PoliController extends Controller
 
         $poli->update($validated);
 
-        return redirect()
-            ->route('poli.index')
-            ->with('success', 'Data Poli berhasil diperbarui.');
+        return redirect()->route('poli.index')->with('success', 'Data poli berhasil diperbarui.');
     }
 
-    /**
-     * Menghapus data Poli.
-     */
     public function destroy(Poli $poli)
     {
         $poli->delete();
 
-        return redirect()
-            ->route('poli.index')
-            ->with('success', 'Data Poli berhasil dihapus.');
+        return redirect()->route('poli.index')->with('success', 'Data poli berhasil dihapus.');
     }
 }

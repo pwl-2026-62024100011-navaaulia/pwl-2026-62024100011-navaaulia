@@ -69,7 +69,8 @@
                         />
 
                         <span class="d-none d-md-inline">
-                            Nama User
+                            <!-- Menampilkan Nama User yang sedang login secara dinamis -->
+                            {{ Auth::check() ? Auth::user()->name : 'Nama User' }}
                         </span>
                     </a>
 
@@ -87,10 +88,13 @@
                         </li>
 
                         <li>
-                            <a class="dropdown-item text-danger" href="#">
-                                <i class="bi bi-box-arrow-right me-2"></i>
-                                Logout
-                            </a>
+                            <!-- Form Logout Wajib POST + @csrf sesuai ketentuan modul -->
+                            <form method="POST" action="{{ route('logout') }}" id="logout-form">
+                                @csrf
+                                <button type="submit" class="dropdown-item text-danger border-0 bg-transparent">
+                                    <i class="bi bi-box-arrow-right me-2"></i> Logout
+                                </button>
+                            </form>
                         </li>
 
                     </ul>
@@ -210,6 +214,25 @@
 
                             <p>
                                 Poli
+                            </p>
+
+                        </a>
+
+                    </li>
+
+
+                    <!-- Pendaftaran -->
+                    <li class="nav-item">
+
+                        <a
+                            href="{{ route('registrations.index') }}"
+                            class="nav-link {{ request()->is('registrations*') ? 'active' : '' }}"
+                        >
+
+                            <i class="nav-icon bi bi-journal-check"></i>
+
+                            <p>
+                                Pendaftaran
                             </p>
 
                         </a>
