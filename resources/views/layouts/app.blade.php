@@ -1,5 +1,4 @@
 <!doctype html>
-
 <html lang="id" data-bs-theme="light" data-lte-color-mode="off">
 
 <head>
@@ -145,99 +144,68 @@
                     id="navigation"
                 >
 
-                    <!-- Dashboard -->
+                    <!-- Dashboard (Dapat diakses semua yang login) -->
                     <li class="nav-item">
-
                         <a
                             href="{{ url('/dashboard') }}"
                             class="nav-link {{ request()->is('dashboard') ? 'active' : '' }}"
                         >
-
                             <i class="nav-icon bi bi-speedometer"></i>
-
-                            <p>
-                                Dashboard
-                            </p>
-
+                            <p>Dashboard</p>
                         </a>
-
                     </li>
 
 
-                    <!-- Pasien -->
-                    <li class="nav-item">
+                    <!-- Menu untuk Admin & Petugas Pendaftaran: Pasien & Pendaftaran -->
+                    @if (Auth::check() && in_array(Auth::user()->role, ['admin', 'registration']))
+                        <!-- Pasien -->
+                        <li class="nav-item">
+                            <a
+                                href="{{ url('/pasien') }}"
+                                class="nav-link {{ request()->is('pasien*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-people"></i>
+                                <p>Pasien</p>
+                            </a>
+                        </li>
 
-                        <a
-                            href="{{ url('/pasien') }}"
-                            class="nav-link {{ request()->is('pasien*') ? 'active' : '' }}"
-                        >
-
-                            <i class="nav-icon bi bi-people"></i>
-
-                            <p>
-                                Pasien
-                            </p>
-
-                        </a>
-
-                    </li>
-
-
-                    <!-- Dokter -->
-                    <li class="nav-item">
-
-                        <a
-                            href="{{ url('/dokter') }}"
-                            class="nav-link {{ request()->is('dokter*') ? 'active' : '' }}"
-                        >
-
-                            <i class="nav-icon bi bi-person-badge"></i>
-
-                            <p>
-                                Dokter
-                            </p>
-
-                        </a>
-
-                    </li>
+                        <!-- Pendaftaran -->
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('registrations.index') }}"
+                                class="nav-link {{ request()->is('registrations*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-journal-check"></i>
+                                <p>Pendaftaran</p>
+                            </a>
+                        </li>
+                    @endif
 
 
-                    <!-- Poli -->
-                    <li class="nav-item">
+                    <!-- Menu Khusus Admin: Dokter & Poli -->
+                    @if (Auth::check() && Auth::user()->role === 'admin')
+                        <!-- Dokter -->
+                        <li class="nav-item">
+                            <a
+                                href="{{ url('/dokter') }}"
+                                class="nav-link {{ request()->is('dokter*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-person-badge"></i>
+                                <p>Dokter</p>
+                            </a>
+                        </li>
 
-                        <a
-                            href="{{ url('/poli') }}"
-                            class="nav-link {{ request()->is('poli*') ? 'active' : '' }}"
-                        >
-
-                            <i class="nav-icon bi bi-hospital"></i>
-
-                            <p>
-                                Poli
-                            </p>
-
-                        </a>
-
-                    </li>
-
-
-                    <!-- Pendaftaran -->
-                    <li class="nav-item">
-
-                        <a
-                            href="{{ route('registrations.index') }}"
-                            class="nav-link {{ request()->is('registrations*') ? 'active' : '' }}"
-                        >
-
-                            <i class="nav-icon bi bi-journal-check"></i>
-
-                            <p>
-                                Pendaftaran
-                            </p>
-
-                        </a>
-
-                    </li>
+                        <!-- Poli -->
+                        <li class="nav-item">
+                            <a
+                                href="{{ url('/poli') }}"
+                                class="nav-link {{ request()->is('poli*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-hospital"></i>
+                                <p>Poli</p>
+                            </a>
+                        </li>
+                    @endif
 
                 </ul>
 
@@ -295,7 +263,6 @@
 
 
 <!-- Scripts -->
-
 <script
     src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
     crossorigin="anonymous">

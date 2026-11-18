@@ -8,41 +8,34 @@ use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\PoliController;
 use App\Http\Controllers\RegistrationController;
 
-// ==========================================
-// 1. ROUTE GUEST (Hanya untuk yang belum login)
-// ==========================================
+// 1. ROUTE GUEST
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 
-// Halaman utama / welcome (bebas diakses)
 Route::get('/', function () {
     return view('welcome');
 });
 
-// ==========================================
-// 2. ROUTE TERPROTEKSI (Wajib Login / Auth)
-// ==========================================
+// 2. ROUTE TERPROTEKSI (Wajib Login)
 Route::middleware('auth')->group(function () {
     
-    // Dashboard Klinik
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->name('dashboard');
+    // Dashboard (Bisa diakses semua yang login)
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Route Pendaftaran Pasien
-    Route::resource('registrations', RegistrationController::class);
+    // KELOMPOK KHUSUS ADMIN (Poli & Dokter)
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('poli', PoliController::class);
+        Route::resource('dokter', DoctorController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+    });
 
-    // Route Pasien[cite: 7, 9]
-    Route::resource('pasien', PatientController::class);
+    // KELOMPOK ADMIN & PETUGAS PENDAFTARAN (Pasien & Registrasi)
+    Route::middleware('role:admin,registration')->group(function () {
+        Route::resource('registrations', RegistrationController::class);
+        Route::resource('pasien', PatientController::class);
+    });
 
-    // Modul dokter (Ditambahkan 'destroy' agar tombol hapus berfungsi)[cite: 7, 9]
-    Route::resource('dokter', DoctorController::class)
-        ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
-
-    // Modul poli, termasuk halaman detail[cite: 7, 9]
-    Route::resource('poli', PoliController::class);
-
-    // Proses Logout (Wajib POST dan di dalam middleware auth)[cite: 8]
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });
