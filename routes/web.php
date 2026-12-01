@@ -20,7 +20,7 @@ Route::get('/', function () {
 
 // 2. ROUTE TERPROTEKSI (Wajib Login)
 Route::middleware('auth')->group(function () {
-    
+
     // Dashboard (Bisa diakses semua yang login)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -34,6 +34,11 @@ Route::middleware('auth')->group(function () {
     // KELOMPOK ADMIN & PETUGAS PENDAFTARAN (Pasien & Registrasi)
     Route::middleware('role:admin,registration')->group(function () {
         Route::resource('registrations', RegistrationController::class);
+        Route::patch('/registrations/{registration}/start', [RegistrationController::class, 'startExamination'])
+            ->name('registrations.start');
+        Route::patch('/registrations/{registration}/complete', [RegistrationController::class, 'completeExamination'])
+            ->name('registrations.complete');
+
         Route::resource('pasien', PatientController::class);
     });
 

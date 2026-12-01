@@ -12,6 +12,12 @@
         </div>
     @endif
 
+    @if (session('error'))
+        <div class="alert alert-danger">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- Form Search, Filter Dokter, Filter Status, dan Sorting Terpadu -->
     <form method="GET" action="{{ route('registrations.index') }}" class="mb-4">
         <div class="row g-2">
@@ -37,10 +43,10 @@
             <div class="col-md-2">
                 <select name="status" class="form-select">
                     <option value="">Semua Status</option>
-                    <option value="Menunggu" @selected(request('status') === 'Menunggu')>Menunggu</option>
-                    <option value="Diperiksa" @selected(request('status') === 'Diperiksa')>Diperiksa</option>
-                    <option value="Selesai" @selected(request('status') === 'Selesai')>Selesai</option>
-                    <option value="Batal" @selected(request('status') === 'Batal')>Batal</option>
+                    <option value="waiting" @selected(request('status') === 'waiting')>waiting</option>
+                    <option value="in_progress" @selected(request('status') === 'in_progress')>in_progress</option>
+                    <option value="completed" @selected(request('status') === 'completed')>completed</option>
+                    <option value="cancelled" @selected(request('status') === 'cancelled')>cancelled</option>
                 </select>
             </div>
 
@@ -75,10 +81,11 @@
     </p>
 
     <!-- Tabel Data Pendaftaran -->
-    <table class="table table-bordered table-striped">
+    <table class="table table-bordered table-striped align-middle">
         <thead>
             <tr>
                 <th>No.</th>
+                <th>No. Antrean</th>
                 <th>Tanggal</th>
                 <th>No. RM & Nama Pasien</th>
                 <th>Dokter Tujuan</th>
@@ -91,6 +98,7 @@
                 <tr>
                     <!-- Penomoran Kontinu antar Halaman -->
                     <td>{{ $registrations->firstItem() + $loop->index }}</td>
+                    <td><strong>{{ $reg->queue->queue_number ?? '-' }}</strong></td>
                     <td>{{ $reg->created_at->format('d-m-Y H:i') }}</td>
                     <td>
                         <strong>{{ $reg->patient->medical_record_number ?? '-' }}</strong><br>
@@ -98,9 +106,32 @@
                     </td>
                     <td>{{ $reg->doctor->name ?? '-' }}</td>
                     <td>
-                        <span class="badge bg-secondary">{{ $reg->status }}</span>
+                        @if ($reg->status === 'waiting')
+                            <span class="badge bg-warning text-dark">{{ $reg->status }}</span>
+                        @elseif ($reg->status === 'in_progress')
+                            <span class="badge bg-info text-dark">{{ $reg->status }}</span>
+                        @elseif ($reg->status === 'completed')
+                            <span class="badge bg-success">{{ $reg->status }}</span>
+                        @else
+                            <span class="badge bg-secondary">{{ $reg->status }}</span>
+                        @endif
                     </td>
                     <td>
+                        {{-- Transisi Status Workflow: waiting -> in_progress -> completed --}}
+                        @if ($reg->status === 'waiting')
+                            <form action="{{ route('registrations.start', $reg) }}" method="POST" style="display:inline;">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-info btn-sm">Mulai Pemeriksaan</button>
+                            </form>
+                        @elseif ($reg->status === 'in_progress')
+                            <form action="{{ route('registrations.complete', $reg) }}" method="POST" style="display:inline;">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-success btn-sm">Selesaikan Pemeriksaan</button>
+                            </form>
+                        @endif
+
                         <a href="{{ route('registrations.edit', $reg) }}" class="btn btn-warning btn-sm">Edit</a>
 
                         <form action="{{ route('registrations.destroy', $reg) }}" method="POST" style="display:inline;">
@@ -115,7 +146,7 @@
             @empty
                 <!-- Empty State yang Jelas -->
                 <tr>
-                    <td colspan="6" class="text-center py-4">
+                    <td colspan="7" class="text-center py-4">
                         <em>Data pendaftaran tidak ditemukan atau belum tersedia.</em>
                     </td>
                 </tr>

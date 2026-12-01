@@ -6,6 +6,12 @@
 <div class="container">
     <h2>Tambah Pendaftaran Pasien</h2>
 
+    @if (session('error'))
+        <div class="alert alert-danger">
+            {{ session('error') }}
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="alert alert-danger">
             <ul>
@@ -35,9 +41,9 @@
             @enderror
         </div>
 
-        <!-- Pilih Dokter -->
+        <!-- Pilih Dokter Aktif -->
         <div class="mb-3">
-            <label for="doctor_id" class="form-label">Dokter Tujuan</label>
+            <label for="doctor_id" class="form-label">Dokter Tujuan (Aktif)</label>
             <select name="doctor_id" id="doctor_id" class="form-select @error('doctor_id') is-invalid @enderror" required>
                 <option value="">-- Pilih Dokter --</option>
                 @foreach ($doctors as $doctor)
@@ -51,27 +57,24 @@
             @enderror
         </div>
 
-        <!-- Tanggal Pendaftaran (Ditambahkan agar error hilang) -->
+        <!-- Tanggal Pendaftaran -->
         <div class="mb-3">
             <label for="registration_date" class="form-label">Tanggal Pendaftaran</label>
-            <input type="date" name="registration_date" id="registration_date" 
-                   class="form-control @error('registration_date') is-invalid @enderror" 
+            <input type="date" name="registration_date" id="registration_date"
+                   class="form-control @error('registration_date') is-invalid @enderror"
                    value="{{ old('registration_date', date('Y-m-d')) }}" required>
             @error('registration_date')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
         </div>
 
-        <!-- Status Pendaftaran -->
+        <!-- Keluhan -->
         <div class="mb-3">
-            <label for="status" class="form-label">Status</label>
-            <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
-                <option value="Menunggu" @selected(old('status') == 'Menunggu')>Menunggu</option>
-                <option value="Diperiksa" @selected(old('status') == 'Diperiksa')>Diperiksa</option>
-                <option value="Selesai" @selected(old('status') == 'Selesai')>Selesai</option>
-                <option value="Batal" @selected(old('status') == 'Batal')>Batal</option>
-            </select>
-            @error('status')
+            <label for="complaint" class="form-label">Keluhan</label>
+            <textarea name="complaint" id="complaint" rows="3"
+                      class="form-control @error('complaint') is-invalid @enderror"
+                      placeholder="Masukkan keluhan pasien (opsional)">{{ old('complaint') }}</textarea>
+            @error('complaint')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
         </div>
