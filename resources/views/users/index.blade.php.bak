@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Akun Petugas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; color: #1f2937; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+        .alert-success { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; }
+        .alert-error { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; vertical-align: top; }
+        th { background: #f3f4f6; }
+        form.inline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        input, select, button { padding: 6px 8px; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div>
+            <h1 style="margin: 0;">Manajemen Akun Petugas</h1>
+            <small>Akses khusus <strong>super_admin</strong></small>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{{ route('dashboard') }}">Dashboard</a>
+            <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
+                @csrf
+                <button type="submit">Logout</button>
+            </form>
+        </div>
+    </div>
+
+    @if (session('success'))
+        <div class="alert-success">{{ session('success') }}</div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert-error">{{ session('error') }}</div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert-error">
+            <ul style="margin: 0; padding-left: 18px;">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card">
+        <h2 style="margin-top: 0;">Tambah Akun Baru</h2>
+        <form method="POST" action="{{ route('users.store') }}" class="inline">
+            @csrf
+            <input type="text" name="name" placeholder="Nama lengkap" value="{{ old('name') }}" required>
+            <input type="email" name="email" placeholder="Email" value="{{ old('email') }}" required>
+            <select name="role" required>
+                <option value="registration" @selected(old('role') === 'registration')>registration</option>
+                <option value="admin" @selected(old('role') === 'admin')>admin</option>
+                <option value="super_admin" @selected(old('role') === 'super_admin')>super_admin</option>
+            </select>
+            <input type="password" name="password" placeholder="Password (min 8)" required>
+            <input type="password" name="password_confirmation" placeholder="Konfirmasi password" required>
+            <button type="submit">Simpan Akun</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="margin-top: 0;">Daftar Akun</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Role Saat Ini</th>
+                    <th>Ubah Role</th>
+                    <th>Reset Password</th>
+                    <th>Hapus</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($users as $user)
+                    <tr>
+                        <td>{{ $user->name }}</td>
+                        <td>{{ $user->email }}</td>
+                        <td><strong>{{ $user->role }}</strong></td>
+                        <td>
+                            <form method="POST" action="{{ route('users.update-role', $user) }}" class="inline">
+                                @csrf
+                                @method('PATCH')
+                                <select name="role">
+                                    <option value="registration" @selected($user->role === 'registration')>registration</option>
+                                    <option value="admin" @selected($user->role === 'admin')>admin</option>
+                                    <option value="super_admin" @selected($user->role === 'super_admin')>super_admin</option>
+                                </select>
+                                <button type="submit">Simpan</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ route('users.reset-password', $user) }}" class="inline">
+                                @csrf
+                                @method('PATCH')
+                                <input type="password" name="password" placeholder="Password baru" required>
+                                <input type="password" name="password_confirmation" placeholder="Ulangi password" required>
+                                <button type="submit">Reset</button>
+                            </form>
+                        </td>
+                        <td>
+                            @if (auth()->id() !== $user->id)
+                                <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('Hapus akun {{ $user->email }}?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit">Hapus</button>
+                                </form>
+                            @else
+                                <small>Akun aktif</small>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6">Belum ada data akun.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

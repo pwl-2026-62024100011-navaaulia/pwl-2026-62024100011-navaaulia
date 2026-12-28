@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Pendaftaran Klinik</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; color: #1f2937; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+        .actions { display: flex; gap: 8px; }
+        .filter-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; background: #f9fafb; padding: 14px; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 18px; }
+        .field label { display: block; font-size: 12px; margin-bottom: 4px; color: #4b5563; }
+        .field input, .field select { width: 100%; padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 4px; box-sizing: border-box; }
+        .btn { display: inline-block; padding: 8px 14px; border-radius: 4px; text-decoration: none; border: 1px solid #2563eb; background: #2563eb; color: #fff; font-size: 14px; cursor: pointer; }
+        .btn-secondary { background: #fff; color: #374151; border-color: #d1d5db; }
+        .btn-success { background: #059669; border-color: #059669; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { border: 1px solid #e5e7eb; padding: 9px 10px; text-align: left; }
+        th { background: #f3f4f6; }
+        .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e5e7eb; }
+        .pagination { margin-top: 16px; }
+        @media print {
+            .no-print { display: none !important; }
+            body { margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h2 style="margin: 0;">Rekap Laporan Pendaftaran</h2>
+            <small style="color: #6b7280;">Total data sesuai filter: {{ $registrations->total() }}</small>
+        </div>
+        <div class="actions no-print">
+            <a href="{{ route('dashboard') }}" class="btn btn-secondary">Dashboard</a>
+            <a href="{{ route('reports.export', request()->query()) }}" class="btn btn-success">Export CSV</a>
+            <button type="button" onclick="window.print()" class="btn btn-secondary">Cetak</button>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ route('reports.index') }}" class="filter-box no-print">
+        <div class="field">
+            <label for="start_date">Tanggal Mulai</label>
+            <input type="date" id="start_date" name="start_date" value="{{ request('start_date') }}">
+        </div>
+        <div class="field">
+            <label for="end_date">Tanggal Akhir</label>
+            <input type="date" id="end_date" name="end_date" value="{{ request('end_date') }}">
+        </div>
+        <div class="field">
+            <label for="doctor_id">Dokter</label>
+            <select id="doctor_id" name="doctor_id">
+                <option value="">Semua Dokter</option>
+                @foreach($doctors as $doctor)
+                    <option value="{{ $doctor->id }}" @selected((string) request('doctor_id') === (string) $doctor->id)>
+                        {{ $doctor->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">Semua Status</option>
+                <option value="waiting" @selected(request('status') === 'waiting')>waiting</option>
+                <option value="in_progress" @selected(request('status') === 'in_progress')>in_progress</option>
+                <option value="completed" @selected(request('status') === 'completed')>completed</option>
+            </select>
+        </div>
+        <div class="field" style="display: flex; align-items: end; gap: 8px;">
+            <button type="submit" class="btn">Filter</button>
+            <a href="{{ route('reports.index') }}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Tanggal</th>
+                <th>No. RM</th>
+                <th>Nama Pasien</th>
+                <th>Dokter</th>
+                <th>No. Antrean</th>
+                <th>Status</th>
+                <th>Lampiran</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($registrations as $index => $reg)
+                <tr>
+                    <td>{{ $registrations->firstItem() + $index }}</td>
+                    <td>{{ optional($reg->registration_date)->format('Y-m-d') ?? '-' }}</td>
+                    <td>{{ $reg->patient->medical_record_number ?? '-' }}</td>
+                    <td>{{ $reg->patient->name ?? '-' }}</td>
+                    <td>{{ $reg->doctor->name ?? '-' }}</td>
+                    <td>{{ $reg->queue->queue_number ?? '-' }}</td>
+                    <td><span class="badge">{{ $reg->status }}</span></td>
+                    <td>
+                        @if($reg->attachment_path)
+                            <a href="{{ route('registrations.attachment.download', $reg) }}">
+                                {{ $reg->attachment_name ?? 'Unduh' }}
+                            </a>
+                        @else
+                            -
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="8" style="text-align: center; color: #6b7280;">Tidak ada data pendaftaran untuk filter ini.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    <div class="pagination no-print">
+        {{ $registrations->links() }}
+    </div>
+</body>
+</html>

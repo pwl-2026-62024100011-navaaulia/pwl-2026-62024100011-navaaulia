@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Sistem Informasi Klinik</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light d-flex align-items-center justify-content-center" style="height: 100vh;">
     <div class="card shadow-sm" style="width: 100%; max-width: 400px;">
@@ -16,8 +17,8 @@
 
                 <div class="mb-3">
                     <label for="email" class="form-label">Email</label>
-                    <input type="email" name="email" id="email" 
-                           class="form-control @error('email') is-invalid @enderror" 
+                    <input type="email" name="email" id="email"
+                           class="form-control @error('email') is-invalid @enderror"
                            value="{{ old('email') }}" required autofocus>
                     @error('email')
                         <div class="invalid-feedback">{{ $message }}</div>
@@ -26,7 +27,7 @@
 
                 <div class="mb-3">
                     <label for="password" class="form-label">Password</label>
-                    <input type="password" name="password" id="password" 
+                    <input type="password" name="password" id="password"
                            class="form-control @error('password') is-invalid @enderror" required>
                     @error('password')
                         <div class="invalid-feedback">{{ $message }}</div>

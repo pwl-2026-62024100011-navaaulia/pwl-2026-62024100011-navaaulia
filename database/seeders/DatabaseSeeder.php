@@ -13,6 +13,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             UserSeeder::class,
+            PoliSeeder::class,
+            DoctorSeeder::class,
+            PatientSeeder::class,
         ]);
     }
 }

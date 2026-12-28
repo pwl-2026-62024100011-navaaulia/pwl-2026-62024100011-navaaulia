@@ -68,7 +68,6 @@
                         />
 
                         <span class="d-none d-md-inline">
-                            <!-- Menampilkan Nama User yang sedang login secara dinamis -->
                             {{ Auth::check() ? Auth::user()->name : 'Nama User' }}
                         </span>
                     </a>
@@ -87,7 +86,6 @@
                         </li>
 
                         <li>
-                            <!-- Form Logout Wajib POST + @csrf sesuai ketentuan modul -->
                             <form method="POST" action="{{ route('logout') }}" id="logout-form">
                                 @csrf
                                 <button type="submit" class="dropdown-item text-danger border-0 bg-transparent">
@@ -115,7 +113,7 @@
         <div class="sidebar-brand">
 
             <a
-                href="{{ url('/dashboard') }}"
+                href="{{ route('dashboard') }}"
                 class="brand-link"
             >
 
@@ -138,42 +136,77 @@
 
             <nav class="mt-2" aria-label="Main navigation">
 
+                @php($role = Auth::check() ? Auth::user()->role : null)
+
                 <ul
                     class="nav sidebar-menu flex-column"
                     data-lte-toggle="treeview"
                     id="navigation"
                 >
 
-                    <!-- Dashboard (Dapat diakses semua yang login) -->
+                    <!-- Dashboard (Semua yang login) -->
                     <li class="nav-item">
                         <a
-                            href="{{ url('/dashboard') }}"
-                            class="nav-link {{ request()->is('dashboard') ? 'active' : '' }}"
+                            href="{{ route('dashboard') }}"
+                            class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
                         >
                             <i class="nav-icon bi bi-speedometer"></i>
                             <p>Dashboard</p>
                         </a>
                     </li>
 
-
-                    <!-- Menu untuk Admin & Petugas Pendaftaran: Pasien & Pendaftaran -->
-                    @if (Auth::check() && in_array(Auth::user()->role, ['admin', 'registration']))
-                        <!-- Pasien -->
+                    <!-- Menu Khusus Super Admin: Manajemen Akun -->
+                    @if ($role === 'super_admin')
                         <li class="nav-item">
                             <a
-                                href="{{ url('/pasien') }}"
-                                class="nav-link {{ request()->is('pasien*') ? 'active' : '' }}"
+                                href="{{ route('users.index') }}"
+                                class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-shield-lock"></i>
+                                <p>Manajemen Akun</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    <!-- Menu Admin & Super Admin: Dokter & Poli -->
+                    @if (in_array($role, ['super_admin', 'admin'], true))
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('dokter.index') }}"
+                                class="nav-link {{ request()->routeIs('dokter.*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-person-badge"></i>
+                                <p>Dokter</p>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('poli.index') }}"
+                                class="nav-link {{ request()->routeIs('poli.*') ? 'active' : '' }}"
+                            >
+                                <i class="nav-icon bi bi-hospital"></i>
+                                <p>Poli</p>
+                            </a>
+                        </li>
+                    @endif
+
+                    <!-- Menu Admin & Petugas Pendaftaran: Pasien & Pendaftaran -->
+                    @if (in_array($role, ['admin', 'registration'], true))
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('pasien.index') }}"
+                                class="nav-link {{ request()->routeIs('pasien.*') ? 'active' : '' }}"
                             >
                                 <i class="nav-icon bi bi-people"></i>
                                 <p>Pasien</p>
                             </a>
                         </li>
 
-                        <!-- Pendaftaran -->
                         <li class="nav-item">
                             <a
                                 href="{{ route('registrations.index') }}"
-                                class="nav-link {{ request()->is('registrations*') ? 'active' : '' }}"
+                                class="nav-link {{ request()->routeIs('registrations.*') ? 'active' : '' }}"
                             >
                                 <i class="nav-icon bi bi-journal-check"></i>
                                 <p>Pendaftaran</p>
@@ -181,28 +214,15 @@
                         </li>
                     @endif
 
-
-                    <!-- Menu Khusus Admin: Dokter & Poli -->
-                    @if (Auth::check() && Auth::user()->role === 'admin')
-                        <!-- Dokter -->
+                    <!-- Laporan (Semua role yang login) -->
+                    @if (in_array($role, ['super_admin', 'admin', 'registration'], true))
                         <li class="nav-item">
                             <a
-                                href="{{ url('/dokter') }}"
-                                class="nav-link {{ request()->is('dokter*') ? 'active' : '' }}"
+                                href="{{ route('reports.index') }}"
+                                class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}"
                             >
-                                <i class="nav-icon bi bi-person-badge"></i>
-                                <p>Dokter</p>
-                            </a>
-                        </li>
-
-                        <!-- Poli -->
-                        <li class="nav-item">
-                            <a
-                                href="{{ url('/poli') }}"
-                                class="nav-link {{ request()->is('poli*') ? 'active' : '' }}"
-                            >
-                                <i class="nav-icon bi bi-hospital"></i>
-                                <p>Poli</p>
+                                <i class="nav-icon bi bi-file-earmark-spreadsheet"></i>
+                                <p>Laporan &amp; Export CSV</p>
                             </a>
                         </li>
                     @endif

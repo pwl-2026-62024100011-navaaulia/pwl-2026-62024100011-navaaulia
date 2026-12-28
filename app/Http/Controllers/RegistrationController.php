@@ -6,7 +6,9 @@ use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\Registration;
 use App\Services\RegistrationService;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class RegistrationController extends Controller
@@ -15,41 +17,42 @@ class RegistrationController extends Controller
     {
     }
 
+    private function publicDisk(): FilesystemAdapter
+    {
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        return $disk;
+    }
+
     public function index(Request $request)
     {
-        // 1. Inisialisasi query dengan Eager Loading relasi patient, doctor, dan queue
         $query = Registration::with(['patient', 'doctor', 'queue']);
 
-        // 2. Search berdasarkan nama pasien atau nomor rekam medis menggunakan relasi (whereHas)
         if ($request->filled('search')) {
             $search = $request->search;
             $query->whereHas('patient', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('medical_record_number', 'like', "%{$search}%");
+                    ->orWhere('medical_record_number', 'like', "%{$search}%");
             });
         }
 
-        // 3. Filter berdasarkan Dokter (doctor_id)
         if ($request->filled('doctor_id')) {
             $query->where('doctor_id', $request->doctor_id);
         }
 
-        // 4. Filter berdasarkan Status Pendaftaran
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        // 5. Sorting dengan Whitelist Keamanan
         $allowedSorts = ['created_at', 'status', 'registration_date'];
         $sort = in_array($request->sort, $allowedSorts) ? $request->sort : 'created_at';
         $direction = $request->direction === 'asc' ? 'asc' : 'desc';
 
-        // 6. Pagination (10 data per halaman) & Pertahankan Query String
         $registrations = $query->orderBy($sort, $direction)
-                               ->paginate(10)
-                               ->withQueryString();
+            ->paginate(10)
+            ->withQueryString();
 
-        // 7. Ambil data dokter untuk dropdown filter
         $doctors = Doctor::orderBy('name')->get();
 
         return view('pendaftaran.index', compact('registrations', 'doctors'));
@@ -58,7 +61,6 @@ class RegistrationController extends Controller
     public function create()
     {
         $patients = Patient::orderBy('name')->get();
-        // Hanya dokter aktif yang ditampilkan di pilihan form pendaftaran
         $doctors = Doctor::where('is_active', true)->orderBy('name')->get();
 
         return view('pendaftaran.create', compact('patients', 'doctors'));
@@ -70,17 +72,38 @@ class RegistrationController extends Controller
             'patient_id' => ['required', 'exists:patients,id'],
             'doctor_id'  => ['required', 'exists:doctors,id'],
             'complaint'  => ['nullable', 'string', 'max:500'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ]);
 
+        $uploadedPath = null;
+        $payload = [
+            'patient_id' => $validated['patient_id'],
+            'doctor_id'  => $validated['doctor_id'],
+            'complaint'  => $validated['complaint'] ?? null,
+        ];
+
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $uploadedPath = $this->publicDisk()->putFile('attachments', $file);
+            $payload['attachment_path'] = $uploadedPath;
+            $payload['attachment_name'] = $file->getClientOriginalName();
+        }
+
         try {
-            $this->registrationService->registerPatient($validated);
+            $this->registrationService->registerPatient($payload);
 
             return redirect()
                 ->route('registrations.index')
                 ->with('success', 'Data pendaftaran dan nomor antrean berhasil ditambahkan.');
         } catch (ValidationException $e) {
+            if ($uploadedPath) {
+                $this->publicDisk()->delete($uploadedPath);
+            }
             throw $e;
         } catch (\Throwable $e) {
+            if ($uploadedPath) {
+                $this->publicDisk()->delete($uploadedPath);
+            }
             report($e);
 
             return back()
@@ -114,12 +137,24 @@ class RegistrationController extends Controller
     public function update(Request $request, Registration $registration)
     {
         $validated = $request->validate([
-            'patient_id' => 'required|exists:patients,id',
-            'doctor_id' => 'required|exists:doctors,id',
+            'patient_id'        => 'required|exists:patients,id',
+            'doctor_id'         => 'required|exists:doctors,id',
             'registration_date' => 'required|date',
-            'status' => 'required|string',
+            'status'            => 'required|string',
+            'attachment'        => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ]);
 
+        if ($request->hasFile('attachment')) {
+            if ($registration->attachment_path) {
+                $this->publicDisk()->delete($registration->attachment_path);
+            }
+
+            $file = $request->file('attachment');
+            $validated['attachment_path'] = $this->publicDisk()->putFile('attachments', $file);
+            $validated['attachment_name'] = $file->getClientOriginalName();
+        }
+
+        unset($validated['attachment']);
         $registration->update($validated);
 
         return redirect()->route('registrations.index')->with('success', 'Data pendaftaran berhasil diperbarui.');
@@ -127,8 +162,40 @@ class RegistrationController extends Controller
 
     public function destroy(Registration $registration)
     {
+        if ($registration->attachment_path) {
+            $this->publicDisk()->delete($registration->attachment_path);
+        }
+
         $registration->delete();
 
         return redirect()->route('registrations.index')->with('success', 'Data pendaftaran berhasil dihapus.');
+    }
+
+    public function downloadAttachment(Registration $registration)
+    {
+        $disk = $this->publicDisk();
+
+        abort_unless(
+            $registration->attachment_path && $disk->exists($registration->attachment_path),
+            404
+        );
+
+        return $disk->download(
+            $registration->attachment_path,
+            $registration->attachment_name ?: basename($registration->attachment_path)
+        );
+    }
+
+    public function deleteAttachment(Registration $registration)
+    {
+        if ($registration->attachment_path) {
+            $this->publicDisk()->delete($registration->attachment_path);
+            $registration->update([
+                'attachment_path' => null,
+                'attachment_name' => null,
+            ]);
+        }
+
+        return back()->with('success', 'Lampiran berhasil dihapus.');
     }
 }

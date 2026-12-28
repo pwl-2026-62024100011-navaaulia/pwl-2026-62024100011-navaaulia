@@ -14,6 +14,8 @@ class Registration extends Model
         'registration_date',
         'complaint',
         'status',
+        'attachment_path',
+        'attachment_name',
     ];
 
     protected $casts = [
